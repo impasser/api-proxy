@@ -21,7 +21,7 @@
 | `ALLOWED_DOMAIN` | 否 | 網域名稱白名單限制（留空則不限制，開放所有 Host） | `api.example.com` |
 | `PORT` | 否 | 服務監聽端口（預設 `8080`） | `8080` |
 | `MODEL_ALIASES` | 否 | 模型名稱別名對應 | `gpt-4o:claude-3-5-sonnet:high` |
-| `ENABLE_TOOL_SEARCH` | 否 | 是否保留 Responses API 的 `tool_search` 工具（預設 `false` 會自動過濾 `tool_search` 與 `defer_loading`） | `false` / `true` |
+| `ENABLE_TOOL_SEARCH` | 否 | 是否保留 Responses API 的 `tool_search` 工具（預設 `true` 原樣透傳；設為 `false` 則過濾 `tool_search` 與 `defer_loading`） | `true` / `false` |
 | `DEBUG_LOG` | 否 | 是否輸出除錯詳細結構記錄 | `false` / `true` |
 
 ---

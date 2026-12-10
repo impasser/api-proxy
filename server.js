@@ -45,7 +45,7 @@ const FEATURE_FLAGS = {
 
     ENABLE_TOOL_SEARCH: process.env.ENABLE_TOOL_SEARCH !== undefined
         ? process.env.ENABLE_TOOL_SEARCH.toLowerCase() === 'true'
-        : false
+        : true
 };
 
 console.log('⚙️ 特殊欄位轉發開關配置:', FEATURE_FLAGS);

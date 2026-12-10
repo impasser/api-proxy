@@ -2,27 +2,33 @@ version: '3.8'
 
 services:
   api-proxy:
+    # 這裡的 . 代表 Dockerfile 就位於目前 docker-compose.yml 所在的同一個目錄
     build: .
     container_name: api-proxy
     restart: always
     ports:
       - "8080:8080"
     environment:
-      - PORT=8080
-      # 🎯 目標上游端點：在同一 vnet 下，可直接填 newapi 的容器名稱 (例如 http://newapi:3000)
+      - PORT=${PORT:-8080}
+      # 🎯 目標上游 API 端點：預設走 vnet 內網 new-api:3000
       - TARGET_URL=${TARGET_URL:-http://new-api:3000}
-      - ALLOWED_DOMAIN=
+      # 🔒 域名白名單限制：留空表示不限制（允許內網 IP、localhost 或任意域名存取）
+      - ALLOWED_DOMAIN=${ALLOWED_DOMAIN:-}
+      # 🔧 模型別名與思考等級注入 (格式: 別名:真實目標模型:思考強度，多個用逗號分隔)
       - MODEL_ALIASES=${MODEL_ALIASES:-}
-      - DEBUG_LOG=false
-      - ENABLE_TOOLS=true
-      - ENABLE_PROMPT_CACHE_OPTIONS=false
-      - ENABLE_TRUNCATION=false
-      - ENABLE_TOP_LEVEL_REASONING_EFFORT=false
-      - ENABLE_TOP_P=false
+      # 🕵️ 詳細除錯日誌
+      - DEBUG_LOG=${DEBUG_LOG:-false}
+      # 🛠️ 特殊欄位控制開關 (預設值)
+      - ENABLE_TOOLS=${ENABLE_TOOLS:-true}
+      - ENABLE_PROMPT_CACHE_OPTIONS=${ENABLE_PROMPT_CACHE_OPTIONS:-false}
+      - ENABLE_TRUNCATION=${ENABLE_TRUNCATION:-false}
+      - ENABLE_TOP_LEVEL_REASONING_EFFORT=${ENABLE_TOP_LEVEL_REASONING_EFFORT:-false}
+      - ENABLE_TOP_P=${ENABLE_TOP_P:-false}
+      - ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-false}
     networks:
       - vnet
 
-# 連接到本地已存在的 vnet 虛擬網路
+# 連接到已存在的本地虛擬網路 vnet (支援由環境變數 DOCKER_NETWORK 覆寫)
 networks:
   vnet:
     name: ${DOCKER_NETWORK:-vnet}

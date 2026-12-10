@@ -41,6 +41,10 @@ const FEATURE_FLAGS = {
 
     ENABLE_TOP_P: process.env.ENABLE_TOP_P !== undefined 
         ? process.env.ENABLE_TOP_P.toLowerCase() === 'true' 
+        : false,
+
+    ENABLE_TOOL_SEARCH: process.env.ENABLE_TOOL_SEARCH !== undefined
+        ? process.env.ENABLE_TOOL_SEARCH.toLowerCase() === 'true'
         : false
 };
 
@@ -161,6 +165,7 @@ app.all('*', async (req, res) => {
     let isModified = false;
     let injectedEffort = null;
     let originalModel = requestBody ? requestBody.model : null;
+    let strippedToolSearch = false;
 
     // 2. 清洗與優化 Body 欄位
     if (req.method === 'POST' && requestBody && typeof requestBody === 'object') {
@@ -199,6 +204,24 @@ app.all('*', async (req, res) => {
             if (!FEATURE_FLAGS.ENABLE_TOOLS) {
                 delete requestBody.tools;
                 delete requestBody.tool_choice;
+            } else if (!FEATURE_FLAGS.ENABLE_TOOL_SEARCH && Array.isArray(requestBody.tools)) {
+                const beforeCount = requestBody.tools.length;
+                requestBody.tools = requestBody.tools
+                    .filter(tool => tool && tool.type !== 'tool_search')
+                    .map(tool => {
+                        if (tool.defer_loading !== undefined) {
+                            const { defer_loading, ...rest } = tool;
+                            return rest;
+                        }
+                        return tool;
+                    });
+                if (requestBody.tools.length !== beforeCount) {
+                    strippedToolSearch = true;
+                }
+                if (requestBody.tools.length === 0) {
+                    delete requestBody.tools;
+                    delete requestBody.tool_choice;
+                }
             }
             if (!FEATURE_FLAGS.ENABLE_PROMPT_CACHE_OPTIONS) delete requestBody.prompt_cache_options;
             if (!FEATURE_FLAGS.ENABLE_TRUNCATION) delete requestBody.truncation;
@@ -241,6 +264,9 @@ app.all('*', async (req, res) => {
         if (isModified) {
             console.log(` ↳ 攔截覆寫為: ${requestBody.model}`);
             console.log(` ↳ 注入推論強度: ${injectedEffort}`);
+        }
+        if (strippedToolSearch) {
+            console.log(` ↳ 已過濾 tool_search 與 defer_loading (ENABLE_TOOL_SEARCH=false)`);
         }
 
         // 偵測 Tools 數量與清單

@@ -1,16 +1,16 @@
-version: '3.8'
-
 services:
   api-proxy:
-    # 這裡的 . 代表 Dockerfile 就位於目前 docker-compose.yml 所在的同一個目錄
-    build: .
+    # 使用 GitHub Actions 自動編譯並發佈到 GHCR 的映像檔
+    # 若為 Fork 或自行建立的 Repo，請將 impasser 改為你的 GitHub 帳號（全小寫），或在 Portainer Stack 環境變數設定 IMAGE_NAME
+    image: ${IMAGE_NAME:-ghcr.io/impasser/api-proxy:latest}
     container_name: api-proxy
     restart: always
+    # 若僅透過 Portainer 虛擬網路內部存取，可將下方 ports 註解掉
     ports:
-      - "8080:8080"
+      - "${HOST_PORT:-8080}:${PORT:-8080}"
     environment:
       - PORT=${PORT:-8080}
-      # 🎯 目標上游 API 端點：預設走 vnet 內網 new-api:3000
+      # 🎯 目標上游 API 端點：預設走內網 new-api:3000，可在 Portainer Stack 環境變數或此處修改
       - TARGET_URL=${TARGET_URL:-http://new-api:3000}
       # 🔒 域名白名單限制：留空表示不限制（允許內網 IP、localhost 或任意域名存取）
       - ALLOWED_DOMAIN=${ALLOWED_DOMAIN:-}
@@ -26,10 +26,12 @@ services:
       - ENABLE_TOP_P=${ENABLE_TOP_P:-false}
       - ENABLE_TOOL_SEARCH=${ENABLE_TOOL_SEARCH:-true}
     networks:
-      - vnet
+      - existing-network
 
-# 連接到已存在的本地虛擬網路 vnet (支援由環境變數 DOCKER_NETWORK 覆寫)
+# 連接到 Portainer Community 中現有的外部虛擬網路
+# 請在 Portainer Stack 的 Environment variables 設定 DOCKER_NETWORK=<你的現有網路名稱>
+# 或直接將下方的 ${DOCKER_NETWORK:-vnet} 改為你的現有網路名稱
 networks:
-  vnet:
+  existing-network:
     name: ${DOCKER_NETWORK:-vnet}
     external: true
